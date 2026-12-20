@@ -1,0 +1,25 @@
+{
+  "Link": {
+    "EasyTierVersion": 20604,
+    "Downloads": [
+      "https://ghproxy.net/https://github.com/EasyTier/EasyTier/releases/download/v2.6.4/easytier-windows-{arch}-v2.6.4.zip",
+      "https://ghproxy.com/https://github.com/EasyTier/EasyTier/releases/download/v2.6.4/easytier-windows-{arch}-v2.6.4.zip",
+      "https://github.com/EasyTier/EasyTier/releases/download/v2.6.4/easytier-windows-{arch}-v2.6.4.zip"
+    ],
+    "Argument": "",
+    "DiscoverPeerId": 0,
+    "DiscoverPeer": "",
+    "PeersBlackList": [],
+    "RandomPeer": 0,
+    "Peers": [],
+    "MandatoryPeers": [
+      "tcp://225284.xyz:11010",
+      "tcp://183.230.36.171:11010",
+      "tcp://1.easylerwelai.org.cn:11010",
+      "tcp://et.sunnight.top:11010",
+      "udp://et.band1.de:11010",
+      "tcp://et1.et1.top:11010",
+      "udp://us01.225284.xyz:11010"
+    ]
+  }
+}

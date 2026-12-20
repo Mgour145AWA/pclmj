@@ -1,0 +1,141 @@
+=============== Modules/Base/ModDark.vb [170-184] total=184
+170:         If Value > Max Then Return Max
+171:         Return Value
+172:     End Function
+173: 
+174:     ''' <summary>设置项变更后刷新界面（自动切回 UI 线程）。</summary>
+175:     Public Sub Refresh()
+176:         If FrmMain Is Nothing OrElse Not FrmMain.IsLoaded Then Return '窗口尚未加载，等加载时统一刷新
+177:         RunInUi(
+178:         Sub()
+179:             ThemeRefresh(-2) '强制重建调色板并刷新主窗体背景
+180:             ModGlass.Apply() '按新的基底重建卡片/侧栏底色
+181:         End Sub)
+182:     End Sub
+183: 
+184: End Module
+=============== Pages/PageSetup/PageSetupUI.xaml.vb [230-300] total=670
+230:                     End If
+231:                 End If
+232:                 If Not IsNothing(FrmSetupUI) Then FrmSetupUI.BackgroundRefreshUI(False, 0)
+233:             Else
+234:                 If Refresh Then
+235:                     Dim Address As String = RandomOne(Pic)
+236:                     Try
+237:                         Logger.Info($"加载背景图片：{Address}")
+238:                         FrmMain.ImgBack.Background = New MyBitmap(Address)
+239:                         FrmMain.ImgBack.Visibility = Visibility.Visible
+240:                         FrmMain.UpdateBackgroundAndTitleBar()
+241:                         If IsHint Then Hint("背景图片已刷新：" & PathUtils.GetLastPart(Address), HintType.Green, False)
+242:                     Catch ex As Exception
+243:                         If ex.Message.Contains("参数无效") Then
+244:                             Logger.Error($"刷新背景图片失败，该图片文件可能并非标准格式。{vbCrLf}你可以尝试使用画图打开该文件并重新保存，这会让图片变为标准格式。{vbCrLf}文件：{Address}", LogBehavior.Alert)
+245:                         Else
+246:                             Logger.Error(ex, $"刷新背景图片失败（{Address}）", LogBehavior.Alert)
+247:                         End If
+248:                     End Try
+249:                 End If
+250:                 If Not IsNothing(FrmSetupUI) Then FrmSetupUI.BackgroundRefreshUI(True, Pic.Count)
+251:             End If
+252: 
+253:         Catch ex As Exception
+254:             Logger.Error(ex, "刷新背景图片时出现未知错误")
+255:         End Try
+256:     End Sub
+257: 
+258:     '顶部栏
+259:     Private Sub BtnLogoChange_Click(sender As Object, e As EventArgs) Handles BtnLogoChange.Click
+260:         Dim FileName As String = Dialogs.SelectFile("选择图片", False, filter:={({"png", "jpg", "jpeg", "gif", "webp"}, "常用图片文件")}).FirstOrDefault()
+261:         If String.IsNullOrEmpty(FileName) Then Return
+262:         Dim TargetPath As String = Paths.Base & "PCL\Logo.png"
+263:         Try
+264:             '复制文件
+265:             FileUtils.Copy(FileName, TargetPath)
+266:             '设置当前显示
+267:             FrmMain.ImageTitleLogo.Source = Nothing '防止因为 Source 属性前后的值相同而不更新 (#5628)
+268:             FrmMain.ImageTitleLogo.Source = TargetPath
+269:         Catch ex As Exception
+270:             If ex.Message.Contains("参数无效") Then
+271:                 Logger.Error($"改变标题栏图片失败，该图片文件可能并非标准格式。{vbCrLf}你可以尝试使用画图打开该文件并重新保存，这会让图片变为标准格式。{vbCrLf}文件：{TargetPath}", LogBehavior.Alert)
+272:             Else
+273:                 Logger.Error(ex, "设置标题栏图片失败", LogBehavior.Alert)
+274:             End If
+275:             FrmMain.ImageTitleLogo.Source = Nothing
+276:         End Try
+277:     End Sub
+278:     Private Sub RadioLogoType3_Check(sender As Object, e As RouteEventArgs) Handles RadioLogoType3.PreviewCheck
+279:         If Not (AniControlEnabled = 0 AndAlso e.RaiseByMouse) Then Return
+280: Refresh:
+281:         '已有图片则不再选择
+282:         Dim TargetPath As String = Paths.Base & "PCL\Logo.png"
+283:         If FileUtils.Exists(TargetPath) Then
+284:             Try
+285:                 FrmMain.ImageTitleLogo.Source = Nothing '防止因为 Source 属性前后的值相同而不更新 (#5628)
+286:                 FrmMain.ImageTitleLogo.Source = TargetPath
+287:             Catch ex As Exception
+288:                 If ex.Message.Contains("参数无效") Then
+289:                     Logger.Error($"改变标题栏图片失败，该图片文件可能并非标准格式。{vbCrLf}你可以尝试使用画图打开该文件并重新保存，这会让图片变为标准格式。{vbCrLf}文件：{TargetPath}", LogBehavior.Alert)
+290:                 Else
+291:                     Logger.Error(ex, "调整标题栏图片失败", LogBehavior.Alert)
+292:                 End If
+293:                 FrmMain.ImageTitleLogo.Source = Nothing
+294:                 e.Handled = True
+295:                 Try
+296:                     FileUtils.Delete(TargetPath)
+297:                 Catch exx As Exception
+298:                     Logger.Error(exx, "清理错误的标题栏图片失败", LogBehavior.Alert)
+299:                 End Try
+300:             End Try
+=============== PageSetupUI.xaml markers total=702
+15: <StackPanel x:Name="PanMain" Margin="25,10">
+81: <Grid x:Name="PanLauncherTheme" Height="90" Margin="0,0,0,7">
+143: <local:MyCheckBox local:SettingService.Key="UiLauncherLogo" Text="打开启动器时显示 PCL 图标" Margin="-1,0,0,1" Height="22" />
+151: <local:MyCard x:Name="CardBackground" Margin="0,0,0,15" Title="背景图片">
+167: <local:MyComboBox local:SettingService.Key="UiBackgroundMode" Grid.Column="1">
+177: <Grid x:Name="PanBackgroundVideo" Height="35" Margin="0,0,0,10" Visibility="Collapsed">
+189: <local:MyButton x:Name="BtnBackgroundVideoSelect" MinWidth="140" Text="选择视频" Padding="13,0" Margin="0,0,20,0" ToolTip="支持 mp4、wmv、avi、mov 等 Windows 可解码的格式"/>
+191: <local:MyButton x:Name="BtnBackgroundVideoClear" Grid.Column="1" MinWidth="140" Text="清除视频" Padding="13,0" Margin="0,0,20,0" ColorType="Red"/>
+193: <TextBlock x:Name="LabBackgroundVideoInfo" Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ColorBrushGray2}" Text="未选择视频" />
+197: <local:MyCheckBox x:Name="CheckBackgroundVideoPause" local:SettingService.Key="UiBackgroundVideoPauseUnfocused" Text="窗口失去焦点时暂停视频（更省资源）" Margin="-1,0,0,8" Height="22" Visibility="Collapsed" />
+199: <TextBlock x:Name="LabBackgroundVideoTip" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="{DynamicResource ColorBrushGray2}"
+203: <Grid x:Name="PanBackgroundSuit" Height="28" Margin="0,0,0,10" Visibility="Collapsed">
+215: <local:MyComboBox local:SettingService.Key="UiBackgroundSuit" Grid.Column="1">
+247: <Grid x:Name="PanBackgroundOpacity" Height="22" Margin="0,0,0,7" Visibility="Collapsed">
+259: <local:MySlider local:SettingService.Key="UiBackgroundOpacity" x:Name="SliderBackgroundOpacity" MaxValue="1000" ValueByKey="10" Grid.Column="1" />
+263: <Grid x:Name="PanBackgroundBlur" Height="22" Margin="0,0,0,10">
+275: <local:MySlider local:SettingService.Key="UiBackgroundBlur" x:Name="SliderBackgroundBlur" MaxValue="40" Grid.Column="1"
+281: <Grid x:Name="PanBackdropGlass" Height="22" Margin="0,0,0,10">
+290: <local:MyCheckBox local:SettingService.Key="UiBackgroundColorful" Text="叠加彩色背景" Margin="-1,0,0,8" Height="22" />
+291: <Grid x:Name="PanDarkTheme" Height="22" Margin="0,0,0,10">
+315: <local:MyButton x:Name="BtnBackgroundOpen" MinWidth="140" Text="打开文件夹" Padding="13,0" Margin="0,0,20,0" ToolTip="将背景图片放到该文件夹，PCL 将会在每次打开时随机加载其中的一张图片"/>
+317: <local:MyButton x:Name="BtnBackgroundRefresh" MinWidth="140" Text="刷新背景图片" Padding="13,0" Margin="0,0,20,0" ToolTip="随机加载文件夹内的一张背景图片" Grid.Column="1"/>
+319: <local:MyButton x:Name="BtnBackgroundClear" MinWidth="140" Text="清空背景图片" Visibility="Collapsed" Padding="13,0" Margin="0,0,20,0" ColorType="Red" Grid.Column="2"/>
+331: <Grid x:Name="PanMusicVolume" Visibility="Collapsed" Height="22" Margin="0,0,0,10">
+347: <StackPanel x:Name="PanMusicDetail" Visibility="Collapsed" Margin="-1,0,0,3">
+349: <local:MyCheckBox Text="随机播放" Margin="0,0,0,5" Height="22" x:Name="CheckMusicRandom" local:SettingService.Key="UiMusicRandom" />
+351: <local:MyCheckBox Text="打开启动器自动开始播放" Margin="0,0,0,5" Height="22" x:Name="CheckMusicAuto" local:SettingService.Key="UiMusicAuto" />
+353: <local:MyCheckBox Text="游戏启动后自动开始播放，游戏退出后自动暂停播放" Margin="0,0,0,5" Height="22" x:Name="CheckMusicStart" local:SettingService.Key="UiMusicStart" />
+355: <local:MyCheckBox Text="游戏启动后自动暂停播放，游戏退出后自动开始播放" Margin="0,0,0,5" Height="22" x:Name="CheckMusicStop" local:SettingService.Key="UiMusicStop" />
+413: <local:MyCheckBox Text="标题栏居左" Margin="-1,8,0,3" Height="22" x:Name="CheckLogoLeft" local:SettingService.Key="UiLogoLeft" Visibility="Collapsed" />
+415: <Grid x:Name="PanLogoText" Margin="0,14,0,5" Visibility="Collapsed">
+431: <Grid x:Name="PanLogoChange" Margin="0,14,0,5" Height="35" Visibility="Collapsed">
+507: <Grid x:Name="PanCustomNet" Visibility="Collapsed" Margin="0,10,0,5">
+535: <Grid x:Name="PanCustomPreset" Visibility="Collapsed" Margin="0,12,10,5" Height="28">
+649: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="1" Grid.Column="2" Text="下载" x:Name="CheckHiddenPageDownload" local:SettingService.Key="UiHiddenPageDownload" />
+651: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="1" Grid.Column="3" Text="联机" x:Name="CheckHiddenPageLink" local:SettingService.Key="UiHiddenPageLink" />
+653: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="1" Grid.Column="4" Text="设置" x:Name="CheckHiddenPageSetup" local:SettingService.Key="UiHiddenPageSetup" />
+655: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="1" Grid.Column="5" Text="更多" x:Name="CheckHiddenPageOther" local:SettingService.Key="UiHiddenPageOther" />
+659: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="2" Grid.Column="2" Text="启动" x:Name="CheckHiddenSetupLaunch" local:SettingService.Key="UiHiddenSetupLaunch" />
+661: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="2" Grid.Column="3" Text="联机" x:Name="CheckHiddenSetupLink" local:SettingService.Key="UiHiddenSetupLink" />
+663: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="2" Grid.Column="4" Text="个性化" x:Name="CheckHiddenSetupUI" local:SettingService.Key="UiHiddenSetupUi" />
+665: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="2" Grid.Column="5" Text="其他" x:Name="CheckHiddenSetupSystem" local:SettingService.Key="UiHiddenSetupSystem" />
+669: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="3" Grid.Column="2" Text="帮助" x:Name="CheckHiddenOtherHelp" local:SettingService.Key="UiHiddenOtherHelp" />
+671: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="3" Grid.Column="3" Text="关于与鸣谢" x:Name="CheckHiddenOtherAbout" local:SettingService.Key="UiHiddenOtherAbout" />
+673: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="3" Grid.Column="4" Text="百宝箱" x:Name="CheckHiddenOtherTest" local:SettingService.Key="UiHiddenOtherTest" />
+675: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="3" Grid.Column="5" Text="反馈" x:Name="CheckHiddenOtherFeedback" local:SettingService.Key="UiHiddenOtherFeedback" />
+677: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="3" Grid.Column="6" Text="新功能投票" x:Name="CheckHiddenOtherVote" local:SettingService.Key="UiHiddenOtherVote" />
+681: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="4" Grid.Column="2" Text="邮箱隐藏" x:Name="CheckLauncherEmail" local:SettingService.Key="UiLauncherEmail" ToolTip="隐藏第三方登录的账号邮箱显示，以避免隐私泄露。&#xa;此选项的更改将在重启启动器后生效。" />
+683: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="4" Grid.Column="3" Text="版本管理" x:Name="CheckHiddenFunctionSelect" local:SettingService.Key="UiHiddenFunctionSelect" ToolTip="隐藏启动按钮下方的版本选择与版本设置入口。" />
+685: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="4" Grid.Column="4" Text="Mod 更新" x:Name="CheckHiddenFunctionModUpdate" local:SettingService.Key="UiHiddenFunctionModUpdate" ToolTip="禁止在 Mod 管理页面更新 Mod。" />
+687: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="4" Grid.Column="5" Text="功能隐藏" x:Name="CheckHiddenFunctionHidden" local:SettingService.Key="UiHiddenFunctionHidden" ToolTip="仅隐藏本选项卡，设置的禁用内容依然有效。&#xa;可以在保留个性化设置页面的情况下避免隐藏设置被修改。" />
+689: <local:MyCheckBox Height="22" VerticalAlignment="Center" Grid.Row="4" Grid.Column="6" Text="版本修改" x:Name="CheckHiddenFunctionModify" local:SettingService.Key="UiHiddenFunctionInstanceModify" ToolTip="隐藏版本设置中的版本修改功能。" />
